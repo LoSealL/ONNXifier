@@ -50,9 +50,7 @@ def _build_graph(elt_type: str = "Add"):
             make_tensor(
                 "w3", 1, [6, 3, 2, 2], np.random.rand(6, 3, 2, 2).astype("float32")
             ),
-            make_tensor(
-                "b3", 1, [6, 1, 1, 1], np.random.rand(6, 1, 1, 1).astype("float32")
-            ),
+            make_tensor("b3", 1, [6], np.random.rand(6).astype("float32")),
         ],
     )
     return make_model(
@@ -77,9 +75,7 @@ def _build_graph2():
             make_tensor(
                 "w3", 1, [6, 3, 2, 2], np.random.rand(6, 3, 2, 2).astype("float32")
             ),
-            make_tensor(
-                "b3", 1, [6, 1, 1, 1], np.random.rand(6, 1, 1, 1).astype("float32")
-            ),
+            make_tensor("b3", 1, [6], np.random.rand(6).astype("float32")),
         ],
     )
     return make_model(
@@ -174,9 +170,7 @@ def test_merge_mul_to_conv_unsupported_elt_type():
             make_tensor(
                 "w3", 1, [6, 3, 2, 2], np.random.rand(6, 3, 2, 2).astype("float32")
             ),
-            make_tensor(
-                "b3", 1, [6, 1, 1, 1], np.random.rand(6, 1, 1, 1).astype("float32")
-            ),
+            make_tensor("b3", 1, [6], np.random.rand(6).astype("float32")),
         ],
     )
     model = make_model(
@@ -217,9 +211,7 @@ def test_merge_mul_to_conv_no_constant():
             make_tensor(
                 "w3", 1, [6, 3, 2, 2], np.random.rand(6, 3, 2, 2).astype("float32")
             ),
-            make_tensor(
-                "b3", 1, [6, 1, 1, 1], np.random.rand(6, 1, 1, 1).astype("float32")
-            ),
+            make_tensor("b3", 1, [6], np.random.rand(6).astype("float32")),
         ],
     )
     model = make_model(

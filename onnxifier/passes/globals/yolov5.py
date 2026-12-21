@@ -20,7 +20,6 @@ from collections import defaultdict
 
 import networkx as nx
 import numpy as np
-from onnx import numpy_helper
 from onnx.helper import make_node
 from onnx.onnx_pb import NodeProto
 
@@ -28,7 +27,7 @@ from ... import OnnxGraph
 from .. import PASSES
 from ..pattern import GraphPattern, SingleNodePattern, StartEndPointPattern
 from ..rewriter import Rewriter
-from ..utils import make_constant
+from ..utils import make_constant, to_array
 
 
 @PASSES.register(deps=["eliminate_dead_nodes", "initializer_to_constant"])
@@ -101,7 +100,7 @@ def yolov5_5d_to_4d(graph: OnnxGraph) -> OnnxGraph:  # noqa: C901
                 for pred in graph.onnx_predecessors(node_pb):
                     # replace 5d constant with 4d
                     if pred.op_type == "Constant":
-                        data = numpy_helper.to_array(pred.attribute[0].t)
+                        data = to_array(pred.attribute[0].t, graph.external_base)
                         shape = list(data.shape)
                         if data.ndim != 5:
                             continue

@@ -15,7 +15,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 """
 
-__version__ = "2.2.4"
+__version__ = "2.2.5"
 
 import os
 import re
@@ -102,7 +102,7 @@ def convert_graph(
     base_dir = None
     for opset in detect_domain(model):
         if opset.domain == IR_DOMAIN.domain and opset.version <= IR_DOMAIN.version:
-            model = openvino_xml_to_onnx_graph(model)
+            model = openvino_xml_to_onnx_graph(model, opset_version=target_opset)
     if isinstance(model, (str, os.PathLike)):
         base_dir = os.path.dirname(model)
         model = onnx.load_model(model, format=onnx_format, load_external_data=False)

@@ -20,6 +20,7 @@ from onnx import NodeProto, helper, numpy_helper
 from ...graph import OnnxGraph
 from ...logger import debug
 from .. import PASSES
+from ..utils import to_array
 
 # fp16 min normal (2^-14); reciprocals of smaller magnitudes overflow fp16.
 FP16_MIN_NORMAL = np.float16(6.103515625e-05)
@@ -33,20 +34,22 @@ def _constant_values(graph: OnnxGraph) -> dict[str, np.ndarray]:
         if pb.op_type == "Constant":
             for attr in pb.attribute:
                 if attr.name == "value":
-                    consts[pb.output[0]] = numpy_helper.to_array(attr.t)
+                    consts[pb.output[0]] = to_array(attr.t, graph.external_base)
     for name, tensor in graph.initializers.items():
-        consts.setdefault(name, numpy_helper.to_array(tensor))
+        consts.setdefault(name, to_array(tensor, graph.external_base))
     return consts
 
 
-def _constant_values_of_nodes(nodes) -> dict[str, np.ndarray]:
+def _constant_values_of_nodes(
+    nodes, base_dir: str | None = None
+) -> dict[str, np.ndarray]:
     """Map tensor names to their constant values from ``Constant`` nodes."""
     consts: dict[str, np.ndarray] = {}
     for pb in nodes:
         if pb.op_type == "Constant":
             for attr in pb.attribute:
                 if attr.name == "value":
-                    consts[pb.output[0]] = numpy_helper.to_array(attr.t)
+                    consts[pb.output[0]] = to_array(attr.t, base_dir)
     return consts
 
 
@@ -160,7 +163,8 @@ def widen_subnormal_scaling(graph: OnnxGraph) -> OnnxGraph:
         patched += n
     for function in model.functions:
         new_nodes, n = _widen_div_nodes(
-            function.node, _constant_values_of_nodes(function.node)
+            function.node,
+            _constant_values_of_nodes(function.node, graph.external_base),
         )
         if n:
             del function.node[:]

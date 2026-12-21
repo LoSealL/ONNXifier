@@ -28,7 +28,7 @@ from onnx.helper import make_attribute, make_function, make_operatorsetid
 from ..graph import OnnxGraph
 from ..logger import error, trace
 from .pattern import Pattern
-from .utils import attribute_value, evaluate_on_node
+from .utils import attribute_value, evaluate_on_node, to_array
 
 T = TypeVar("T")
 
@@ -264,7 +264,7 @@ class Rewriter(metaclass=MetaRewriter):
         """
         for attr in node.attribute:
             if attr.name == name:
-                return attribute_value(attr)
+                return attribute_value(attr, self.graph.external_base)
         return default
 
     def set_attribute(self, node: onnx.NodeProto, name: str, value: Any):
@@ -320,7 +320,7 @@ class Rewriter(metaclass=MetaRewriter):
         if isinstance(node, str):
             for init in self.graph.initializer:
                 if init.name == node:
-                    return numpy_helper.to_array(init, external_base)
+                    return to_array(init, external_base)
             # value not found in initializer, try to find it from constant.
             # pylint: disable=protected-access
             cst_node_name = self.graph._out_to_node.get(node)
@@ -330,7 +330,7 @@ class Rewriter(metaclass=MetaRewriter):
         elif node.op_type == "Constant":
             attr = node.attribute[0]
             if attr.name == "value":
-                return numpy_helper.to_array(attr.t, external_base)
+                return to_array(attr.t, external_base)
             if attr.name == "value_float":
                 return np.array(attr.f, dtype=np.float32)
             if attr.name == "value_floats":

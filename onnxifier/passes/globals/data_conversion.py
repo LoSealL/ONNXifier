@@ -20,13 +20,19 @@ import itertools
 
 from onnx import NodeProto, TensorProto
 from onnx.helper import make_attribute
-from onnx.numpy_helper import from_array, to_array
+from onnx.numpy_helper import from_array
 
 from ... import OnnxGraph
 from .. import L1, PASSES
 from ..pattern import SingleNodePattern
 from ..rewriter import Rewriter
-from ..utils import cast_in
+from ..utils import cast_in, to_array
+
+
+def _set_raw_data(tensor: TensorProto, array):
+    tensor.raw_data = from_array(array).raw_data
+    tensor.ClearField("external_data")
+    tensor.data_location = TensorProto.DEFAULT
 
 
 @L1.register()
@@ -42,7 +48,7 @@ def half_to_float(
         if node_pb.op_type == "Constant":
             tensor = node_pb.attribute[0].t
             if tensor.data_type == TensorProto.FLOAT16:
-                array = to_array(tensor).astype("float32")
+                array = to_array(tensor, graph.external_base).astype("float32")
                 attr = make_attribute(key="value", value=from_array(array))
                 node_pb.attribute.pop()
                 node_pb.attribute.append(attr)
@@ -55,9 +61,9 @@ def half_to_float(
         if _specify_node_names and init.name not in _specify_node_names:
             continue
         if init.data_type == TensorProto.FLOAT16:
-            array = to_array(init).astype("float32")
+            array = to_array(init, graph.external_base).astype("float32")
             init.data_type = TensorProto.FLOAT
-            init.raw_data = from_array(array).raw_data
+            _set_raw_data(init, array)
     for io in itertools.chain(graph.input, graph.output):
         if _specify_node_names and io.name not in _specify_node_names:
             continue
@@ -91,7 +97,7 @@ def float_to_half(
         if node_pb.op_type == "Constant":
             tensor = node_pb.attribute[0].t
             if tensor.data_type == TensorProto.FLOAT:
-                array = to_array(tensor).astype("float16")
+                array = to_array(tensor, graph.external_base).astype("float16")
                 attr = make_attribute(key="value", value=from_array(array))
                 node_pb.attribute.pop()
                 node_pb.attribute.append(attr)
@@ -104,9 +110,9 @@ def float_to_half(
         if _specify_node_names and init.name not in _specify_node_names:
             continue
         if init.data_type == TensorProto.FLOAT:
-            array = to_array(init).astype("float16")
+            array = to_array(init, graph.external_base).astype("float16")
             init.data_type = TensorProto.FLOAT16
-            init.raw_data = from_array(array).raw_data
+            _set_raw_data(init, array)
     for io in itertools.chain(graph.input, graph.output):
         if _specify_node_names and io.name not in _specify_node_names:
             continue
@@ -128,7 +134,7 @@ def bfloat16_to_half(
         if node_pb.op_type == "Constant":
             tensor = node_pb.attribute[0].t
             if tensor.data_type == TensorProto.BFLOAT16:
-                array = to_array(tensor).astype("float16")
+                array = to_array(tensor, graph.external_base).astype("float16")
                 attr = make_attribute(key="value", value=from_array(array))
                 node_pb.attribute.pop()
                 node_pb.attribute.append(attr)
@@ -141,9 +147,9 @@ def bfloat16_to_half(
         if _specify_node_names and init.name not in _specify_node_names:
             continue
         if init.data_type == TensorProto.BFLOAT16:
-            array = to_array(init).astype("float16")
+            array = to_array(init, graph.external_base).astype("float16")
             init.data_type = TensorProto.FLOAT16
-            init.raw_data = from_array(array).raw_data
+            _set_raw_data(init, array)
     for io in itertools.chain(graph.input, graph.output):
         if _specify_node_names and io.name not in _specify_node_names:
             continue
