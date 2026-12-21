@@ -13,6 +13,7 @@ jobs:
     strategy:
       matrix:
         python-version: ["3.12"]
+        onnx-version: ["1.22.0", "1.24.0"]
     steps:
       - uses: actions/checkout@v6
       - name: Install uv and set the Python version
@@ -22,9 +23,10 @@ jobs:
       - name: Install dependencies
         run: |
           uv sync --dev -U
+          uv pip install "onnx==${{ matrix.onnx-version }}"
       - name: Run pytest and coverage
         run: |
-          uv run pytest --cov=onnxifier --cov-branch --cov-report=xml tests
+          uv run --no-sync pytest --cov=onnxifier --cov-branch --cov-report=xml tests
       - name: Upload coverage reports to Codecov
         uses: codecov/codecov-action@v5
         with:

@@ -39,8 +39,12 @@ class GroupNormalization(BaseNodeConversion):
         dtype = tensor_dtype_to_np_dtype(etype)
         num_groups = int(self.get_attribute(ori_node, "num_groups"))  # type: ignore
         epsilon = float(self.get_attribute(ori_node, "epsilon"))  # type: ignore
-        ones = make_constant(f"{ori_node.name}/scale", np.ones([num_groups], dtype))
-        zeros = make_constant(f"{ori_node.name}/bias", np.zeros([num_groups], dtype))
+        shape = graph.tensor_shape(ori_node.input[0])
+        channels = (
+            shape[1] if len(shape) > 1 and isinstance(shape[1], int) else num_groups
+        )
+        ones = make_constant(f"{ori_node.name}/scale", np.ones([channels], dtype))
+        zeros = make_constant(f"{ori_node.name}/bias", np.zeros([channels], dtype))
         gn = make_node(
             "GroupNormalization",
             inputs=[ori_node.input[0], ones.output[0], zeros.output[0]],

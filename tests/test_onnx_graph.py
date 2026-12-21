@@ -307,7 +307,7 @@ def test_graph_save_as_external(tmp_path):
             )
         ],
         [ONNXIFIER_OPSET],
-        ["attr_big"],
+        None,
         [
             onnx.helper.make_attribute(
                 "attr_big",
