@@ -34,6 +34,7 @@ _POST_PASSES = [
 def openvino_xml_to_onnx_graph(
     model_path: str | os.PathLike | onnx.ModelProto,
     model_bin: str | os.PathLike | None = None,
+    opset_version: int | None = None,
 ) -> onnx.ModelProto:
     """Convert OpenVINO IR .xml file to an equivalent ONNX graph.
 
@@ -42,6 +43,8 @@ def openvino_xml_to_onnx_graph(
         model_bin (str | Path, optional): Path to the OpenVINO IR.bin file.
             Defaults to None. If model_bin is None, the binary is to be found in the
             same directory as the xml file with the same name but with a.bin extension.
+        opset_version (int, optional): Target ONNX opset version. Defaults to
+            ``ONNXIFIER_OPSET.version``.
     """
     if isinstance(model_path, onnx.ModelProto) and model_bin is None:
         ov_onnx = model_path  # for nested call but do not expose this interface
@@ -49,6 +52,15 @@ def openvino_xml_to_onnx_graph(
         ov_onnx = ir_to_onnx(model_path, model_bin)
     else:
         raise ValueError("model_bin is specified but model_path is ModelProto.")
+    if opset_version is not None:
+        for opset in ov_onnx.opset_import:
+            if opset.domain in ("", "ai.onnx"):
+                opset.version = opset_version
+                break
+        else:
+            ov_onnx.opset_import.append(
+                onnx.helper.make_operatorsetid("", opset_version)
+            )
     graph = OnnxGraph(ov_onnx)
     # sort OP_CONVERT here to make sure to put "Trivial" to the end
     passes = set(IR_PASSES).difference(OP_CONVERT)

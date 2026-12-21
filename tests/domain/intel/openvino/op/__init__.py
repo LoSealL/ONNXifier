@@ -23,14 +23,14 @@ from openvino import serialize
 from onnxifier.domain.intel.openvino.xml_frontend import openvino_xml_to_onnx_graph
 
 
-def convert_xml(model, opset_version=None):
+def convert_xml(model, opset_version=None, check=True):
     """test model conversion from openvino xml to onnx"""
     with tempfile.TemporaryDirectory() as tmpdir:
         serialize(model, Path(tmpdir) / "model.xml", Path(tmpdir) / "model.bin")
-        model = openvino_xml_to_onnx_graph(Path(tmpdir) / "model.xml")
-        if opset_version is not None:
-            model.opset_import[0].domain = ""
-            model.opset_import[0].version = opset_version
-        onnx.checker.check_model(model, True)
+        model = openvino_xml_to_onnx_graph(
+            Path(tmpdir) / "model.xml", opset_version=opset_version
+        )
+        if check:
+            onnx.checker.check_model(model, True)
         onnx.save_model(model, Path(tmpdir) / "model.onnx")
     return model

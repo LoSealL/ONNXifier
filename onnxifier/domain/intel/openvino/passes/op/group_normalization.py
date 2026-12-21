@@ -39,12 +39,31 @@ class GroupNormalization(BaseNodeConversion):
         dtype = tensor_dtype_to_np_dtype(etype)
         num_groups = int(self.get_attribute(ori_node, "num_groups"))  # type: ignore
         epsilon = float(self.get_attribute(ori_node, "epsilon"))  # type: ignore
-        shape = graph.tensor_shape(ori_node.input[0])
-        channels = (
-            shape[1] if len(shape) > 1 and isinstance(shape[1], int) else num_groups
-        )
-        ones = make_constant(f"{ori_node.name}/scale", np.ones([channels], dtype))
-        zeros = make_constant(f"{ori_node.name}/bias", np.zeros([channels], dtype))
+        if num_groups <= 0:
+            raise ValueError(
+                f"GroupNormalization '{ori_node.name}' has invalid num_groups "
+                f"{num_groups}"
+            )
+        if graph.opset_version >= 21:
+            shape = graph.tensor_shape(ori_node.input[0])
+            channels = shape[1] if len(shape) > 1 else None
+            if (
+                not isinstance(channels, int)
+                or isinstance(channels, bool)
+                or channels <= 0
+            ):
+                raise ValueError(
+                    f"GroupNormalization '{ori_node.name}' requires a static "
+                    f"positive channel dimension for opset {graph.opset_version}, "
+                    f"got shape {shape}"
+                )
+            affine_size = channels
+        else:
+            # ONNX opset 18-20 defines scale/bias as [num_groups]; opset 21+
+            # changed them to per-channel [C].
+            affine_size = num_groups
+        ones = make_constant(f"{ori_node.name}/scale", np.ones([affine_size], dtype))
+        zeros = make_constant(f"{ori_node.name}/bias", np.zeros([affine_size], dtype))
         gn = make_node(
             "GroupNormalization",
             inputs=[ori_node.input[0], ones.output[0], zeros.output[0]],

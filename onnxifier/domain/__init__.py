@@ -79,11 +79,12 @@ def _lazy_register_trt_schema():
 def openvino_xml_to_onnx_graph(
     xml_path: str | os.PathLike | onnx.ModelProto,
     bin_path: str | os.PathLike | None = None,
+    opset_version: int | None = None,
 ):
     """Isolate OpenVINO domain unless a IR xml is detected."""
     key = _make_key(IR_DOMAIN)
     if key in _LAZY_LOAD:
-        return _LAZY_LOAD[key](xml_path, bin_path)
+        return _LAZY_LOAD[key](xml_path, bin_path, opset_version)
     raise ImportError("OpenVINO is not imported yet!")
 
 
