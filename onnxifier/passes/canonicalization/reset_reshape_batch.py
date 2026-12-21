@@ -21,13 +21,12 @@ from collections.abc import Sequence
 import networkx as nx
 import numpy as np
 from onnx import NodeProto
-from onnx.numpy_helper import to_array
 
 from ... import logger
 from ...graph import OnnxGraph
 from .. import PASSES, Rewriter
 from ..pattern import SingleNodePattern
-from ..utils import evaluate_on_node, make_constant
+from ..utils import evaluate_on_node, make_constant, to_array
 
 
 def _ensure_simple_batch(node_name, indices: set[int]):
@@ -87,7 +86,7 @@ def _canonicalize_neg_axes(axes, rank: int) -> list[int]:
 def _get_dim_after_squeeze(graph: OnnxGraph, node_pb: NodeProto, index: int) -> int:
     axes: Sequence[int] | np.ndarray | None = []
     if node_pb.input[1] in graph.initializers:
-        axes = to_array(graph.initializers[node_pb.input[1]])
+        axes = to_array(graph.initializers[node_pb.input[1]], graph.external_base)
     else:
         axes_node = graph.onnx_predecessors(node_pb)[-1]
         axes = evaluate_on_node(graph, axes_node)
@@ -107,7 +106,7 @@ def _get_dim_after_squeeze(graph: OnnxGraph, node_pb: NodeProto, index: int) -> 
 def _get_dim_after_unsqueeze(graph: OnnxGraph, node_pb: NodeProto, index: int) -> int:
     axes: Sequence[int] | np.ndarray | None = []
     if node_pb.input[1] in graph.initializers:
-        axes = to_array(graph.initializers[node_pb.input[1]])
+        axes = to_array(graph.initializers[node_pb.input[1]], graph.external_base)
     else:
         axes_node = graph.onnx_predecessors(node_pb)[-1]
         axes = evaluate_on_node(graph, axes_node)

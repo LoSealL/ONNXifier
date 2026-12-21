@@ -15,11 +15,11 @@ limitations under the License.
 """
 
 from onnx.helper import make_tensor_type_proto, make_value_info
-from onnx.numpy_helper import from_array, to_array
+from onnx.numpy_helper import from_array
 
 from ... import OnnxGraph
 from .. import PASSES
-from ..utils import make_constant
+from ..utils import make_constant, to_array
 
 
 @PASSES.register()
@@ -43,7 +43,7 @@ def eliminate_initializer_input(graph: OnnxGraph) -> OnnxGraph:
 def initializer_to_constant(graph: OnnxGraph) -> OnnxGraph:
     """Convert initializer value to node Constant."""
     for init in graph.initializer:
-        node = make_constant(init.name, to_array(init))
+        node = make_constant(init.name, to_array(init, graph.external_base))
         if node.name in graph:
             # initializer could have same name as other node,
             # rename it to avoid conflict.
@@ -94,7 +94,10 @@ def initializer_unique(graph: OnnxGraph) -> OnnxGraph:
                     continue
                 new_name = name + f"/{init_name_map[name]['times']}"
                 node_pb.input[i] = new_name
-                new_init = from_array(to_array(init_name_map[name]["init"]), new_name)
+                new_init = from_array(
+                    to_array(init_name_map[name]["init"], graph.external_base),
+                    new_name,
+                )
                 init_add.append(new_init)
 
     # should remove duplicated items in initializer

@@ -14,6 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 """
 
+import inspect
 import tempfile
 from collections.abc import Iterable, Sequence
 from copy import deepcopy
@@ -34,6 +35,22 @@ from onnx.helper import (
 from ..graph import OnnxGraph
 from ..logger import debug
 
+_TO_ARRAY_SUPPORTS_BASE_DIR = (
+    "base_dir" in inspect.signature(numpy_helper.to_array).parameters
+)
+
+
+def to_array(tensor: TensorProto, base_dir: str | None = None) -> np.ndarray:
+    """Convert a tensor to a numpy array, resolving external data.
+
+    ONNX 1.24 requires an explicit ``base_dir`` for external tensors. Older
+    versions default it to the current directory, and some releases do not
+    accept the argument at all.
+    """
+    if not _TO_ARRAY_SUPPORTS_BASE_DIR:
+        return numpy_helper.to_array(tensor)
+    return numpy_helper.to_array(tensor, base_dir or "")
+
 
 def make_constant(name: str, value: np.ndarray) -> "NodeProto":
     """Make a Constant node according to given value."""
@@ -47,7 +64,7 @@ def make_constant(name: str, value: np.ndarray) -> "NodeProto":
     return node
 
 
-def attribute_value(attr: AttributeProto):
+def attribute_value(attr: AttributeProto, base_dir: str | None = None):
     """Get the value of an onnx attribute."""
     match attr.type:
         case AttributeProto.FLOAT:
@@ -57,7 +74,7 @@ def attribute_value(attr: AttributeProto):
         case AttributeProto.STRING:
             return attr.s.decode("utf-8")
         case AttributeProto.TENSOR:
-            return numpy_helper.to_array(attr.t)
+            return to_array(attr.t, base_dir)
         case AttributeProto.TYPE_PROTO:
             return attr.tp
         case AttributeProto.FLOATS:
@@ -67,7 +84,7 @@ def attribute_value(attr: AttributeProto):
         case AttributeProto.STRINGS:
             return [s.decode("utf-8") for s in attr.strings]
         case AttributeProto.TENSORS:
-            return [numpy_helper.to_array(t) for t in attr.tensors]
+            return [to_array(t, base_dir) for t in attr.tensors]
         case AttributeProto.GRAPHS:
             return [g for g in attr.graphs]
         case AttributeProto.TYPE_PROTOS:
